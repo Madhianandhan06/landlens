@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,6 +7,7 @@ import MapWrapper from "../landlens/MapWrapper";
 import type { LandFeature, LandMapType, SavedParcel } from "../../types/landlens";
 import { toast } from "sonner";
 import { area } from "@turf/area";
+import { booleanIntersects } from "@turf/boolean-intersects";
 import { formatLandArea } from "@/lib/utils";
 
 export default function LandLensPage() {
@@ -25,6 +25,7 @@ export default function LandLensPage() {
   // Stores the drawn GeoJSON features
   const [boundary, setBoundary] = useState<LandFeature[]>([]);
   const boundaryRef = useRef<LandFeature[]>([]);
+  const landPriceInputRef = useRef<HTMLInputElement>(null);
 
 
   const [parcelSaved, setParcelSaved] = useState(false);
@@ -44,20 +45,11 @@ export default function LandLensPage() {
 
   console.log("Current parcels:", parcels);
 
-
-  const [landprice, setLandprice] = useState("");
-
   const [images, setImages] = useState<File[]>([]);
 
   const hasEnoughImages = images.length >= 3;
 
   const [loading, setLoading] = useState(false);
-
-
-  const isLandPriceValid =
-    landprice.trim() !== "" &&
-    Number.isFinite(Number(landprice)) &&
-    Number(landprice) >= 0.01;
 
   const loadParcels = useCallback(async () => {
     const response = await fetch("/api/parcels");
@@ -138,7 +130,7 @@ export default function LandLensPage() {
       });
   }, [router]);
 
-  console.log("Current boundary:", boundary);
+  console.log("Current boundary:", boundary[0]?.geometry.coordinates[0]);
   const handleBoundaryChange = useCallback(
     (features: unknown[]) => {
       const landFeatures = features as LandFeature[];
@@ -151,7 +143,9 @@ export default function LandLensPage() {
 
   const handleStartDrawing = () => {
     setParcelSaved(false);
-    setLandprice("");
+    if (landPriceInputRef.current) {
+      landPriceInputRef.current.value = "";
+    }
     setDrawingActive(true);
   };
 
@@ -188,24 +182,43 @@ export default function LandLensPage() {
 
   const areaInSquareFeet = areaInSquareMeters * 10.7639104167;
 
+  const canSaveBoundary = (feature: LandFeature) =>
+    parcels.every(
+      (parcel) =>
+        !booleanIntersects(feature.geometry, parcel.geometry)
+    );
+
   async function handleSaveParcel() {
-    setLoading(true);
+
     const feature = boundaryRef.current[0];
 
     if (!feature) {
-      alert("Draw a boundary first");
-      setLoading(false);
+      toast.error("Draw a boundary first");
       return;
     }
 
-    if (!isLandPriceValid || !hasEnoughImages) return;
+    const price = landPriceInputRef.current?.value.trim() ?? "";
+    if (!Number.isFinite(Number(price)) || Number(price) < 0.01) {
+      toast.error("Enter a valid price");
+      return;
+    }
+
+    if (!hasEnoughImages) return;
+
+    if (!canSaveBoundary(feature)) {
+      toast.error("This boundary overlaps an existing Plot. Please draw a different boundary.");
+      return;
+    }
+
+    setLoading(true);
+    const toastId = toast.loading("Saving your plot, please wait...");
 
     try {
       const currentAreaInSquareMeters = area(feature);
       const currentAreaInSquareFeet = currentAreaInSquareMeters * 10.7639104167;
       const formData = new FormData();
       formData.append("name", "My Land");
-      formData.append("pricePerSquareFoot", landprice);
+      formData.append("pricePerSquareFoot", price);
       formData.append("landtype", landtype);
       if (phoneNumber) {
         formData.append("phoneNumber", phoneNumber);
@@ -233,17 +246,18 @@ export default function LandLensPage() {
       });
 
       if (response.status === 401) {
+        toast.dismiss(toastId);
         router.replace("/login");
         return;
       }
 
       const result = await response.json();
       if (!response.ok) {
-        toast.error(result.message ?? "Could not save parcel");
+        toast.error(result.message ?? "Could not save plot", { id: toastId });
         return;
       }
 
-      toast.success(result.message ?? "Parcel saved");
+      toast.success(result.message ?? "Plot saved", { id: toastId });
       setDrawingActive(false);
       setImages([]); // Reset selected images
       boundaryRef.current = [];
@@ -253,10 +267,11 @@ export default function LandLensPage() {
       setParcelSaved(true);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not save parcel"
+        error instanceof Error ? error.message : "Could not save plot",
+        { id: toastId }
       );
-      console.error("Could not save parcel:", error);
-    }finally {
+      console.error("Could not save plot:", error);
+    } finally {
       setLoading(false);
     }
   }
@@ -307,25 +322,23 @@ export default function LandLensPage() {
             )
           }
 
-          setLandprice={setLandprice}
           setLandtype={setLandtype}
           setImages={setImages}
           areaInSquareFeet={areaInSquareFeet}
           landtype={landtype}
           hasEnoughImages={hasEnoughImages}
-          isLandPriceValid={isLandPriceValid}
           loading={loading}
           onSaveParcel={handleSaveParcel}
         />
 
         {hasFourSidedBoundary && !parcelSaved && (
-          <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col space-y-2 rounded-lg bg-orange-600 p-2 text-white shadow-lg">            
+          <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col space-y-2 rounded-lg bg-orange-600 p-2 text-white shadow-lg">
             <input
-              value={landprice}
-              onChange={(e) => setLandprice(e.target.value)}
+              ref={landPriceInputRef}
               type="number"
               min="0.01"
               step="any"
+              required
               className="w-full rounded-lg border-none text-black bg-white p-2 focus:outline-none"
               placeholder="Price per square feet"
             />
@@ -347,7 +360,7 @@ export default function LandLensPage() {
                   <option value="commercial">Commercial</option>
                   <option value="agricultural">Agricultural</option>
                 </select>
-                 {!hasEnoughImages &&(
+                {!hasEnoughImages && (
                   <p className="text-xs font-bold text-center text-white">
                     Minimum Upload 3 Images
                   </p>
@@ -368,12 +381,12 @@ export default function LandLensPage() {
             </div>
             <button
               className="rounded-lg px-2.5 py-0.5 text-white disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!isLandPriceValid || !hasEnoughImages || loading}
+              disabled={!hasEnoughImages || loading}
               onClick={handleSaveParcel}
             >
-              Save
+              {loading ? "Saving...": 'Save'}
             </button>
-          </div>
+          </div> 
         )}
       </section>
 

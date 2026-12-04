@@ -134,7 +134,7 @@ export async function GET() {
     const parcels = await Parcel.find({})
       .select("_id ownerId name geometry area pricePerSquareFoot landtype images phoneNumber")
       .lean();
-
+      console.log(parcels);
     return NextResponse.json(
       {
         parcels,
@@ -145,42 +145,6 @@ export async function GET() {
         status: 200,
         headers: { "Cache-Control": "private, no-store" },
       }
-    );
-  } catch (error) {
-    console.error("Parcel retrieval error:", error);
-
-    return NextResponse.json(
-      { message: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
-
-
-export async function PUT(request: NextRequest) {
-  try {
-    await connectDB();
-    
-    const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
-
-    const { pricePerSquareFoot } = await request.json();
-    const parcels = await Parcel.find({ ownerId: session.user.id });
-
-    await Promise.all(
-      parcels.map(async (parcel) => {
-        parcel.pricePerSquareFoot = pricePerSquareFoot;
-        await parcel.save();
-      })
-    );
-
-    return NextResponse.json(
-      { message: "Price per square foot updated successfully", 
-        parcels, userId: session.user.id, role: session.user.role 
-      },
-      { status: 200 }
     );
   } catch (error) {
     console.error("Parcel retrieval error:", error);
