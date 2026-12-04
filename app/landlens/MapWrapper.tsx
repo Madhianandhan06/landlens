@@ -50,9 +50,7 @@ type MapWrapperProps = {
   areaInSquareFeet: number;
   landtype: string;
   hasEnoughImages: boolean;
-  isLandPriceValid: boolean;
   loading: boolean;
-  setLandprice: (price: string) => void;
   setLandtype: (type: string) => void;
   setImages: (images: File[]) => void;
   onSaveParcel: () => Promise<void>;
@@ -82,9 +80,7 @@ export default function MapWrapper({
   areaInSquareFeet,
   landtype,
   hasEnoughImages,
-  isLandPriceValid,
   loading,
-  setLandprice,
   setLandtype,
   setImages,
   onSaveParcel,
