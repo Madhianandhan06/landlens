@@ -3,7 +3,7 @@
 import { Search, MapPin, SlidersHorizontal } from "lucide-react";
 
 import { useState } from "react";
-import type { LandMapType } from "../../types/landlens";
+import type { LandMapType, SavedParcel } from "../../types/landlens";
 
 type PriceSliderProps = {
   maxPrice: number;
@@ -15,6 +15,7 @@ type MapSidebarProps = PriceSliderProps & {
   onStartDrawing: () => void;
   mapType: LandMapType;
   onMapTypeChange: (mapType: LandMapType) => void;
+  parcels: SavedParcel[];
 };
 
 export function PriceSlider({ maxPrice, onPriceChange }: PriceSliderProps) {
@@ -76,7 +77,16 @@ export default function MapSidebar({
   open,
   mapType,
   onMapTypeChange,
+  parcels,
 }: MapSidebarProps) {
+  const [searchText, setSearchText] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState<string | null>(null);
+  const matchingParcels = submittedSearch
+    ? parcels.filter((parcel) =>
+        parcel.city?.toLocaleLowerCase().includes(submittedSearch.toLocaleLowerCase())
+      )
+    : [];
+
   return (
     <aside
         id="landlens-sidebar"
@@ -95,6 +105,13 @@ export default function MapSidebar({
           <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2.5 md:py-3">
             <Search size={18} className="text-muted-foreground" />
             <input
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  setSubmittedSearch(searchText.trim());
+                }
+              }}
               placeholder="City, area or survey number"
               className="bg-transparent outline-none text-sm w-full placeholder:text-muted-foreground"
             />
@@ -152,10 +169,47 @@ export default function MapSidebar({
           >
             Reset Price
           </button>
-          <button className="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg">
+          <button
+            type="button"
+            onClick={() => setSubmittedSearch(searchText.trim())}
+            className="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg"
+          >
             Show Results
           </button>
         </div>
+        {submittedSearch !== null && (
+          <div aria-live="polite" className="space-y-2">
+            <h2 className="font-semibold">
+              {submittedSearch ? `Results for "${submittedSearch}"` : "Search results"}
+            </h2>
+            {!submittedSearch ? (
+              <p className="text-sm text-muted-foreground">Enter a city to search.</p>
+            ) : matchingParcels.length > 0 ? (
+              <ul className="space-y-2">
+                {matchingParcels.map((parcel) => (
+                  <li
+                    key={parcel._id}
+                    className="rounded-lg bg-muted p-3 text-sm"
+                  >
+                    <p className="font-medium">{parcel.name}</p>
+                    <p className="text-muted-foreground">
+                      {parcel.city || "Not specified"}
+                    </p>
+                    {parcel.pricePerSquareFoot != null && (
+                      <p className="text-muted-foreground">
+                        ₹{parcel.pricePerSquareFoot}/sqft
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No parcels found for that city.
+              </p>
+            )}
+          </div>
+        )}
         {/* Location */}
         <div className="mt-auto border-t border-sidebar-border pt-2 md:pt-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">

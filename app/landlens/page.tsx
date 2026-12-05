@@ -26,6 +26,7 @@ export default function LandLensPage() {
   const [boundary, setBoundary] = useState<LandFeature[]>([]);
   const boundaryRef = useRef<LandFeature[]>([]);
   const landPriceInputRef = useRef<HTMLInputElement>(null);
+  const cityInputRef = useRef<HTMLInputElement>(null);
 
 
   const [parcelSaved, setParcelSaved] = useState(false);
@@ -44,10 +45,6 @@ export default function LandLensPage() {
   const [landtype, setLandtype] = useState("residential");
 
   console.log("Current parcels:", parcels);
-
-  const [images, setImages] = useState<File[]>([]);
-
-  const hasEnoughImages = images.length >= 3;
 
   const [loading, setLoading] = useState(false);
 
@@ -146,6 +143,9 @@ export default function LandLensPage() {
     if (landPriceInputRef.current) {
       landPriceInputRef.current.value = "";
     }
+    if (cityInputRef.current) {
+      cityInputRef.current.value = "";
+    }
     setDrawingActive(true);
   };
 
@@ -198,12 +198,15 @@ export default function LandLensPage() {
     }
 
     const price = landPriceInputRef.current?.value.trim() ?? "";
+    const city = cityInputRef.current?.value.trim() ?? "";
     if (!Number.isFinite(Number(price)) || Number(price) < 0.01) {
       toast.error("Enter a valid price");
       return;
     }
-
-    if (!hasEnoughImages) return;
+    if (!city || city.length < 3) {
+      toast.error("Enter a valid city name (at least 3 characters)");
+      return;
+    }
 
     if (!canSaveBoundary(feature)) {
       toast.error("This boundary overlaps an existing Plot. Please draw a different boundary.");
@@ -220,6 +223,8 @@ export default function LandLensPage() {
       formData.append("name", "My Land");
       formData.append("pricePerSquareFoot", price);
       formData.append("landtype", landtype);
+      formData.append("city", city);
+      console.log("City to be sent:", city);
       if (phoneNumber) {
         formData.append("phoneNumber", phoneNumber);
       }
@@ -233,11 +238,6 @@ export default function LandLensPage() {
           squareFeet: Number(currentAreaInSquareFeet.toFixed(2)),
         })
       );
-
-      // Append each image file under the same key name ("images")
-      images.forEach((file) => {
-        formData.append("images", file);
-      });
 
       const response = await fetch("/api/parcels", {
         method: "POST",
@@ -259,7 +259,6 @@ export default function LandLensPage() {
 
       toast.success(result.message ?? "Plot saved", { id: toastId });
       setDrawingActive(false);
-      setImages([]); // Reset selected images
       boundaryRef.current = [];
       setBoundary([]);
       setClearDrawingRequest((request) => request + 1);
@@ -285,6 +284,7 @@ export default function LandLensPage() {
         maxPrice={maxPrice}
         onPriceChange={setMaxPrice}
         open={sidebarOpen}
+        parcels={parcels}
         onStartDrawing={handleStartDrawing}
         mapType={mapType}
         onMapTypeChange={setMapType}
@@ -323,10 +323,8 @@ export default function LandLensPage() {
           }
 
           setLandtype={setLandtype}
-          setImages={setImages}
           areaInSquareFeet={areaInSquareFeet}
           landtype={landtype}
-          hasEnoughImages={hasEnoughImages}
           loading={loading}
           onSaveParcel={handleSaveParcel}
         />
@@ -360,33 +358,24 @@ export default function LandLensPage() {
                   <option value="commercial">Commercial</option>
                   <option value="agricultural">Agricultural</option>
                 </select>
-                {!hasEnoughImages && (
-                  <p className="text-xs font-bold text-center text-white">
-                    Minimum Upload 3 Images
-                  </p>
-                )}
                 <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  onChange={(e) => {
-                    if (e.target.files) {
-                      const selectedFiles = Array.from(e.target.files);
-                      setImages(selectedFiles);
-                    }
-                  }}
-                  className="rounded-lg border-none text-black bg-white p-2 focus:outline-none"
+                  ref={cityInputRef}
+                  type="text"
+                  minLength={3}
+                  required
+                  className="w-full rounded-lg border-none text-black bg-white p-2 focus:outline-none"
+                  placeholder="Enter city name"
                 />
               </div>
             </div>
             <button
               className="rounded-lg px-2.5 py-0.5 text-white disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!hasEnoughImages || loading}
+              disabled={loading}
               onClick={handleSaveParcel}
             >
-              {loading ? "Saving...": 'Save'}
+              {loading ? "Saving..." : 'Save'}
             </button>
-          </div> 
+          </div>
         )}
       </section>
 

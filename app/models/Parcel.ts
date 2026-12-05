@@ -20,6 +20,7 @@ type ParcelData = {
     squareFeet: number;
   };
   landtype?: LandType;
+  city?: string;
   images: string[];
   phoneNumber: string;
 };
@@ -80,13 +81,14 @@ const parcelSchema = new Schema<ParcelData>(
       enum: ["residential", "commercial", "agricultural", "industrial"],
     },
     
+    city: {
+      type: String,
+      default: "Not specified",
+    },
+
     images: {
       type: [String],
-      required: true,
-      validate: {
-        validator: (v: string[]) => v.length >= 3,
-        message: "At least 3 images are required.",
-      },
+      default: [],
     },
     phoneNumber: {
       type: String,

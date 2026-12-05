@@ -26,6 +26,7 @@ export type SavedParcel = {
     squareMeters: number;
     squareFeet: number;
   };
+  city?: string;
 };
 
 export type LandMapType = "roadmap" | "satellite";

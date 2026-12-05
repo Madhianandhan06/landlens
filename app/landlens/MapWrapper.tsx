@@ -49,10 +49,8 @@ type MapWrapperProps = {
   onParcelUpdated: (parcel: SavedParcel) => void;
   areaInSquareFeet: number;
   landtype: string;
-  hasEnoughImages: boolean;
   loading: boolean;
   setLandtype: (type: string) => void;
-  setImages: (images: File[]) => void;
   onSaveParcel: () => Promise<void>;
 };
 
@@ -79,10 +77,8 @@ export default function MapWrapper({
 
   areaInSquareFeet,
   landtype,
-  hasEnoughImages,
   loading,
   setLandtype,
-  setImages,
   onSaveParcel,
 }: MapWrapperProps) {
   const router = useRouter();
@@ -209,7 +205,7 @@ export default function MapWrapper({
   }, [selectedParcel, imageModel]);
 
 
-  console.log("Plot ID:", selectedParcel?._id,"\n","Owner ID:", selectedParcel?.ownerId);
+  console.log("Plot ID:", selectedParcel?._id, "\n", "Owner ID:", selectedParcel?.ownerId);
 
   function handleStartDrawing() {
     if (userId === undefined) return;
@@ -230,10 +226,10 @@ export default function MapWrapper({
   async function handleSaveParcel() {
     if (!selectedParcel) return;
 
-    if (draftImages.length + pendingImages.length < 3) {
-      toast.error("A parcel must keep at least 3 images");
-      return;
-    }
+    // if (draftImages.length + pendingImages.length < 3) {
+    //   toast.error("A parcel must keep at least 3 images");
+    //   return;
+    // }
 
     const pricePerSquareFoot = Number(pricePerSquareFootInput);
     if (!Number.isFinite(pricePerSquareFoot) || pricePerSquareFoot < 0.01) {
@@ -246,50 +242,50 @@ export default function MapWrapper({
     );
 
     setIsSavingPrice(true);
-    try{
-        let response: Response;
-        if (pendingImages.length > 0 || deletedImageUrls.length > 0) {
-          const formData = new FormData();
-          formData.append("pricePerSquareFoot", String(pricePerSquareFoot));
-          formData.append("deleteImageUrls", JSON.stringify(deletedImageUrls));
-          pendingImages.forEach((file) => formData.append("images", file));
-          response = await fetch(
-            `/api/parcels/${selectedParcel._id}/images`,
-            {
-              method: "POST",
-              credentials: "include",
-              body: formData,
-            }
-          );
-        } else {
-          response = await fetch(`/api/parcels/${selectedParcel._id}`, {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-            },
+    try {
+      let response: Response;
+      if (pendingImages.length > 0 || deletedImageUrls.length > 0) {
+        const formData = new FormData();
+        formData.append("pricePerSquareFoot", String(pricePerSquareFoot));
+        formData.append("deleteImageUrls", JSON.stringify(deletedImageUrls));
+        pendingImages.forEach((file) => formData.append("images", file));
+        response = await fetch(
+          `/api/parcels/${selectedParcel._id}/images`,
+          {
+            method: "POST",
             credentials: "include",
-            body: JSON.stringify({ pricePerSquareFoot }),
-          });
-        }
-
-        const result = (await response.json()) as {
-          message?: string;
-          parcel?: SavedParcel;
-        };
-        if (!response.ok || !result.parcel) {
-          throw new Error(result.message ?? "Could not update plot price");
-        }
-
-        setSelectedParcel(result.parcel);
-        onParcelUpdated(result.parcel);
-        setDraftImages(result.parcel.images ?? []);
-        setPendingImages([]);
-        setIsEditing(false);
-        toast.success(
-          (result.parcel.pricePerSquareFoot ?? 0) > maxPrice
-            ? "Changes saved. This plot is hidden by the current max-price filter."
-            : "Changes saved successfully"
+            body: formData,
+          }
         );
+      } else {
+        response = await fetch(`/api/parcels/${selectedParcel._id}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({ pricePerSquareFoot }),
+        });
+      }
+
+      const result = (await response.json()) as {
+        message?: string;
+        parcel?: SavedParcel;
+      };
+      if (!response.ok || !result.parcel) {
+        throw new Error(result.message ?? "Could not update plot price");
+      }
+
+      setSelectedParcel(result.parcel);
+      onParcelUpdated(result.parcel);
+      setDraftImages(result.parcel.images ?? []);
+      setPendingImages([]);
+      setIsEditing(false);
+      toast.success(
+        (result.parcel.pricePerSquareFoot ?? 0) > maxPrice
+          ? "Changes saved. This plot is hidden by the current max-price filter."
+          : "Changes saved successfully"
+      );
     } catch (error) {
       console.error("Error saving parcel:", error);
       toast.error(
@@ -420,7 +416,7 @@ export default function MapWrapper({
                     type="button"
                     aria-controls="landlens-sidebar"
                     aria-expanded={sidebarOpen}
-                    className=" w-12 bg-slate-800 text-white shadow hover:bg-slate-700 active:bg-slate-900"
+                    className="mt-2 w-12 bg-slate-800 text-white shadow hover:bg-slate-700 active:bg-slate-900"
                     onClick={onToggleSidebar}
                   >
                     <SlidersHorizontal size={20} />
@@ -639,39 +635,39 @@ export default function MapWrapper({
               className={`pointer-events-auto ${resolvedTheme === "dark" ? 'bg-slate-900 text-white' : 'bg-white'} space-y-2 max-h-[80dvh] w-full max-w-sm overflow-y-auto rounded-lg p-6 font-bold shadow-lg sm:max-h-[70dvh] sm:p-6`}
             >
 
-            <div className={`mb-2 flex items-center justify-center gap-2`}>
-              <h3 className="text-center text-lg font-bold">
-                Posted by: <span className="text-emerald-600">{selectedParcel.name}</span>
-              </h3>
-              {(selectedParcel.ownerId === userId || userRole === "admin") && (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <button
-                        type="button"
-                        aria-label="Edit land details"
-                        onClick={() => {
-                          if (isEditing) {
-                            discardParcelEdits();
-                          } else if (!isEditing) {
-                            setPricePerSquareFootInput(
-                              String(selectedParcel.pricePerSquareFoot ?? "")
-                            );
-                            setIsEditing(true);
-                          }
-                        }}
-                        className="group  bg-emerald-600 p-2 relative rounded-2xl flex items-center justify-center gap-2 text-sm font-semibold text-gray-900 hover:text-emerald-700"
-                      >
-                      <PencilRuler size={16} aria-hidden="true" />
-                      </button>
-                    }
-                  />
-                  <TooltipContent>
-                    <p>Edit land details</p>
-                  </TooltipContent>
-                </Tooltip>
-              )}
-            </div>
+              <div className={`mb-2 flex items-center justify-center gap-2`}>
+                <h3 className="text-center text-lg font-bold">
+                  Posted by: <span className="text-emerald-600">{selectedParcel.name}</span>
+                </h3>
+                {(selectedParcel.ownerId === userId || userRole === "admin") && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          aria-label="Edit land details"
+                          onClick={() => {
+                            if (isEditing) {
+                              discardParcelEdits();
+                            } else if (!isEditing) {
+                              setPricePerSquareFootInput(
+                                String(selectedParcel.pricePerSquareFoot ?? "")
+                              );
+                              setIsEditing(true);
+                            }
+                          }}
+                          className="group  bg-emerald-600 p-2 relative rounded-2xl flex items-center justify-center gap-2 text-sm font-semibold text-gray-900 hover:text-emerald-700"
+                        >
+                          <PencilRuler size={16} aria-hidden="true" />
+                        </button>
+                      }
+                    />
+                    <TooltipContent>
+                      <p>Edit land details</p>
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
 
 
 
@@ -693,7 +689,6 @@ export default function MapWrapper({
                   </p>
                 )}
               </div>
-
               <ul className="my-2 no-scrollbar flex gap-2 overflow-x-auto pb-2">
                 {draftImages.map((image, index) => (
                   <li key={image} className="relative w-28 shrink-0 cursor-pointer">
@@ -706,22 +701,23 @@ export default function MapWrapper({
                       }}
                       className="h-24 w-full rounded-lg object-cover"
                     />
-                    {isEditing && <button
-                      type="button"
-                      aria-label={`Delete image ${index + 1}`}
-                      disabled={imageCount <= 3 || isSavingPrice}
-                      className="absolute top-0 right-0 cursor-pointer rounded-2xl bg-red-500 px-2 text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDraftImages((current) =>
-                          current.filter((url) => url !== image)
-                        );
-                        setCurrentImageIndex(0);
-                      }}
-                    >
-                      x
-                    </button>
-                  }
+                    {isEditing && (
+                      <button
+                        type="button"
+                        aria-label={`Delete image ${index + 1}`}
+                        disabled={isSavingPrice}
+                        className="absolute top-0 right-0 cursor-pointer rounded-2xl bg-red-500 px-2 text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDraftImages((current) =>
+                            current.filter((url) => url !== image)
+                          );
+                          setCurrentImageIndex(0);
+                        }}
+                      >
+                        x
+                      </button>
+                    )}
                   </li>
                 ))}
                 <li className="h-24 w-24 shrink-0">
@@ -734,7 +730,6 @@ export default function MapWrapper({
                   >
                     <ImageUp className="h-6 w-6 shrink-0" />
                   </button>
-
                   <input
                     ref={imageUploadInputRef}
                     type="file"
@@ -746,11 +741,11 @@ export default function MapWrapper({
                       const files = Array.from(event.currentTarget.files ?? []);
                       event.currentTarget.value = "";
                       if (files.length === 0) return;
-                      // if (!isEditing) {
-                      //   setPricePerSquareFootInput(
-                      //     String(selectedParcel.pricePerSquareFoot ?? "")
-                      //   );
-                      // }
+                      if (!isEditing) {
+                        setPricePerSquareFootInput(
+                          String(selectedParcel.pricePerSquareFoot ?? "")
+                        );
+                      }
                       setPendingImages((current) => [...current, ...files]);
                       setIsEditing(true);
                     }}
@@ -762,22 +757,25 @@ export default function MapWrapper({
                   {pendingImages.length} new image{pendingImages.length === 1 ? "" : "s"} selected. Save changes to upload.
                 </p>
               )}
-                             
-              <div className="flex justify-between items-center  gap-1 rounded-lg px-4 text-sm font-medium ">
-              { !isEditing ? (
-                <span>
+              <button className="ml-4 text-sm text-white-700">
+                City: {selectedParcel.city?.trim() || "Not specified"}
+              </button>
+              <div className=" flex justify-between items-center  gap-1 rounded-lg px-4 text-sm font-medium ">
+                {!isEditing ? (
+                  <span>
                     Price:{" "} {selectedParcel.pricePerSquareFoot != null
-                    ? `₹${(
-                      (selectedParcel.pricePerSquareFoot * selectedParcel.area.squareFeet) /
-                      10_000_000
-                    ).toFixed(2)} Cr`
-                    : "Not available"
+                      ? `₹${(
+                        (selectedParcel.pricePerSquareFoot * selectedParcel.area.squareFeet) /
+                        10_000_000
+                      ).toFixed(2)} Cr`
+                      : "Not available"
                     }
                   </span>
                 ) : (
-                  <span>
+                  <span className="">
                     <label>Price per sqft:</label>
                     <input
+                      className="w-16 mx-1 p-1 rounded-2xl bg-none border-0"
                       type="number"
                       min="0.01"
                       step="any"
@@ -788,24 +786,24 @@ export default function MapWrapper({
                     />
                   </span>
                 )
-              }
-                  <p
+                }
+                <p
                   aria-label={`${imageCount} images`}
                   className="mx-auto  flex h-7 min-w-7 w-fit items-center justify-center rounded-full bg-green-100 px-2 text-xs font-semibold text-green-800"
-                  >
-                    {imageCount}
-                  </p>
-                  <span>Area: {formatLandArea(selectedParcel.area.squareFeet)}</span>
-                </div>
+                >
+                  {imageCount}
+                </p>
+                <span>Area: {formatLandArea(selectedParcel.area.squareFeet)}</span>
+              </div>
 
-                {selectedParcel.ownerId !== userId && userRole !== "admin" && (
-                  <p className="text-[0.55rem] p-2 bg-amber-50 border rounded-lg text-center border-amber-300  text-red-500 font-bold">
-                    Note: Land Prices are subject to change These are approximate estimations
-                  </p>
-                )}
+              {selectedParcel.ownerId !== userId && userRole !== "admin" && (
+                <p className="text-[0.55rem] p-2 bg-amber-50 border rounded-lg text-center border-amber-300  text-red-500 font-bold">
+                  Note: Land Prices are subject to change These are approximate estimations
+                </p>
+              )}
 
               {(selectedParcel.ownerId === userId || userRole === "admin") && (
-                <div>                      
+                <div>
                   {!isEditing && <button
                     type="button"
                     onClick={() => handleDeleteParcel(selectedParcel._id)}
@@ -814,7 +812,7 @@ export default function MapWrapper({
                     {'Delete'}
                   </button>}
 
-                {isEditing && <button
+                  {isEditing && <button
                     type="button"
                     disabled={isSavingPrice}
                     onClick={handleSaveParcel}
@@ -823,7 +821,7 @@ export default function MapWrapper({
                     {isSavingPrice ? "Saving..." : "Save Changes"}
                   </button>}
 
-                </div>                
+                </div>
               )}
             </div>
           </div>
