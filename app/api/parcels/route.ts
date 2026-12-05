@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "../../../lib/db";
-import { uploadToCloudinary } from "../../../lib/cloudinary";
 import Parcel, { type LandType } from "../../models/Parcel";
 import { auth } from "@/auth";
 
@@ -23,9 +22,10 @@ export async function POST(request: NextRequest) {
 
     // 1. Parse FormData instead of JSON
     const formData = await request.formData();
-
+    console.log("Received formData:", formData.get("city"));
     const name = session.user.name || "Unnamed Parcel";
     const rawLandtype = formData.get("landtype");
+    const city = formData.get("city") as string | null;
     const rawPrice = formData.get("pricePerSquareFoot");
     const rawGeometry = formData.get("geometry") as string | null;
     const rawArea = formData.get("area") as string | null;
@@ -69,18 +69,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Extract and validate uploaded images
-    const imageFiles = formData
-      .getAll("images")
-      .filter((entry): entry is File => entry instanceof File && entry.size > 0);
-
-    if (imageFiles.length < 3) {
-      return NextResponse.json(
-        { message: "Please upload at least 3 images" },
-        { status: 400 }
-      );
-    }
-
     const phoneNumber = formData.get("phoneNumber");
     if (!phoneNumber || typeof phoneNumber !== "string") {
       return NextResponse.json(
@@ -89,19 +77,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 4. Upload all images to Cloudinary concurrently
-    const imageUrls = await Promise.all(
-      imageFiles.map((file) => uploadToCloudinary(file))
-    );
-
-    // 5. Save parcel with Cloudinary URLs in MongoDB
+    // Save the parcel without images while image uploads are temporarily disabled.
     const parcel = await Parcel.create({
       name,
       ownerId: session.user.id,
       pricePerSquareFoot,
       geometry,
       area,
-      images: imageUrls,
+      city,
       ...(landtype ? { landtype } : {}),
       phoneNumber,
     });
@@ -110,6 +93,7 @@ export async function POST(request: NextRequest) {
       {
         message: "Parcel saved successfully",
         parcel,
+        city
       },
       { status: 201 }
     );
@@ -132,7 +116,7 @@ export async function GET() {
 
     const session = await auth();
     const parcels = await Parcel.find({})
-      .select("_id ownerId name geometry area pricePerSquareFoot landtype images phoneNumber")
+      .select("_id ownerId name geometry area pricePerSquareFoot landtype city images phoneNumber")
       .lean();
       console.log(parcels);
     return NextResponse.json(
