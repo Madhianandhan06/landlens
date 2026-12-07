@@ -43,6 +43,8 @@ export default function LandLensPage() {
 
 
   const [landtype, setLandtype] = useState("residential");
+  const [images, setImages] = useState<File[]>([]);
+  const hasEnoughImages = images.length >= 3;
 
   console.log("Current parcels:", parcels);
 
@@ -140,6 +142,7 @@ export default function LandLensPage() {
 
   const handleStartDrawing = () => {
     setParcelSaved(false);
+    setImages([]);
     if (landPriceInputRef.current) {
       landPriceInputRef.current.value = "";
     }
@@ -156,6 +159,7 @@ export default function LandLensPage() {
 
   const handleCancelDrawing = () => {
     setDrawingActive(false);
+    setImages([]);
     boundaryRef.current = [];
     setBoundary([]);
     setClearDrawingRequest((request) => request + 1);
@@ -207,6 +211,10 @@ export default function LandLensPage() {
       toast.error("Enter a valid city name (at least 3 characters)");
       return;
     }
+    if (!hasEnoughImages) {
+      toast.error("Please upload at least 3 images");
+      return;
+    }
 
     if (!canSaveBoundary(feature)) {
       toast.error("This boundary overlaps an existing Plot. Please draw a different boundary.");
@@ -225,6 +233,7 @@ export default function LandLensPage() {
       formData.append("landtype", landtype);
       formData.append("city", city);
       console.log("City to be sent:", city);
+      images.forEach((file) => formData.append("images", file));
       if (phoneNumber) {
         formData.append("phoneNumber", phoneNumber);
       }
@@ -264,6 +273,7 @@ export default function LandLensPage() {
       setClearDrawingRequest((request) => request + 1);
       await loadParcels();
       setParcelSaved(true);
+      setImages([]);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Could not save plot",
@@ -366,11 +376,26 @@ export default function LandLensPage() {
                   className="w-full rounded-lg border-none text-black bg-white p-2 focus:outline-none"
                   placeholder="Enter city name"
                 />
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  disabled={loading}
+                  onChange={(event) => {
+                    setImages(Array.from(event.currentTarget.files ?? []));
+                  }}
+                  className="w-full rounded-lg border-none text-black bg-white p-2 text-sm focus:outline-none"
+                />
+                {!hasEnoughImages && (
+                  <p className="text-xs font-bold text-center">
+                    Upload at least 3 images
+                  </p>
+                )}
               </div>
             </div>
             <button
               className="rounded-lg px-2.5 py-0.5 text-white disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={loading}
+              disabled={!hasEnoughImages || loading}
               onClick={handleSaveParcel}
             >
               {loading ? "Saving..." : 'Save'}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "../../../lib/db";
+import { uploadToCloudinary } from "../../../lib/cloudinary";
 import Parcel, { type LandType } from "../../models/Parcel";
 import { auth } from "@/auth";
 
@@ -69,6 +70,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const imageFiles = formData
+      .getAll("images")
+      .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+
+    if (imageFiles.length < 3) {
+      return NextResponse.json(
+        { message: "Please upload at least 3 images" },
+        { status: 400 }
+      );
+    }
+    if (imageFiles.some((file) => !file.type.startsWith("image/"))) {
+      return NextResponse.json(
+        { message: "Only image files can be uploaded" },
+        { status: 400 }
+      );
+    }
+
     const phoneNumber = formData.get("phoneNumber");
     if (!phoneNumber || typeof phoneNumber !== "string") {
       return NextResponse.json(
@@ -77,7 +95,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Save the parcel without images while image uploads are temporarily disabled.
+    const imageUrls = await Promise.all(
+      imageFiles.map((file) => uploadToCloudinary(file))
+    );
+
     const parcel = await Parcel.create({
       name,
       ownerId: session.user.id,
@@ -85,6 +106,7 @@ export async function POST(request: NextRequest) {
       geometry,
       area,
       city,
+      images: imageUrls,
       ...(landtype ? { landtype } : {}),
       phoneNumber,
     });
