@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, MapPin, SlidersHorizontal } from "lucide-react";
+import { Search, MapPin, SlidersHorizontal, X } from "lucide-react";
 
 import { useEffect, useState } from "react";
 import type { LandMapType, SavedParcel } from "../../types/landlens";
@@ -105,10 +105,19 @@ export default function MapSidebar({
   const [searchText, setSearchText] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState<string | null>(null);
   const matchingParcels = submittedSearch
-    ? parcels.filter((parcel) =>
-      parcel.city?.toLocaleLowerCase().includes(submittedSearch.toLocaleLowerCase())
-    )
+    ? parcels.filter((parcel) => {
+      const query = submittedSearch.toLocaleLowerCase();
+      return (
+        parcel.city?.toLocaleLowerCase().includes(query) ||
+        parcel.name.toLocaleLowerCase().includes(query)
+      );
+    })
     : [];
+
+  const clearSearch = () => {
+    setSearchText("");
+    setSubmittedSearch(null);
+  };
 
   return (
     <aside
@@ -138,6 +147,16 @@ export default function MapSidebar({
             placeholder="City, area or survey number"
             className="bg-transparent outline-none text-sm w-full placeholder:text-muted-foreground"
           />
+          {searchText && (
+            <button
+              type="button"
+              onClick={clearSearch}
+              aria-label="Clear search"
+              className="shrink-0 rounded-full p-1 text-muted-foreground cursor-pointer transition hover:bg-accent hover:text-foreground"
+            >
+              <X size={16} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -201,9 +220,16 @@ export default function MapSidebar({
       </div>
       {submittedSearch !== null && (
         <div aria-live="polite" className="space-y-2">
-          <h2 className="font-semibold">
-            {submittedSearch ? `Results for "${submittedSearch}"` : "Search results"}
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold">
+              {submittedSearch ? `Results for "${submittedSearch}"` : "Search results"}
+            </h2>
+            {submittedSearch && matchingParcels.length > 0 && (
+              <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                {matchingParcels.length} found
+              </span>
+            )}
+          </div>
           {!submittedSearch ? (
             <p className="text-sm text-muted-foreground">Enter a city to search.</p>
           ) : matchingParcels.length > 0 ? (
