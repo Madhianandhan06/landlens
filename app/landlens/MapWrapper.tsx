@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import PhoneOtp from "../components/auth/PhoneOtp";
 import { toast } from "sonner";
 
-import { Pencil, PencilRuler, Moon, Redo2, Sun, Undo2 } from 'lucide-react';
+import { Pencil, PencilRuler, Moon, Redo2, Sun, Undo2, Smartphone } from 'lucide-react';
 import { Phone, SlidersHorizontal, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
@@ -403,7 +403,7 @@ export default function MapWrapper({
               type="button"
               aria-controls="landlens-sidebar"
               aria-expanded={sidebarOpen}
-              className=" w-12 bg-slate-800 text-white shadow hover:bg-slate-700 active:bg-slate-900"
+              className="mt-2 w-12 bg-slate-800 text-white shadow hover:bg-slate-700 active:bg-slate-900"
               onClick={onToggleSidebar}
             >
               <X size={20} />
@@ -450,6 +450,7 @@ export default function MapWrapper({
           ) : (
             <>
               <div className="flex w-full gap-2">
+                verify your phone number
                 <Button
                   type="button"
                   className="flex-1 border-slate-500 bg-slate-800 text-slate-100 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -567,12 +568,16 @@ export default function MapWrapper({
               aria-labelledby="phone-verification-title"
               className="w-full max-w-md rounded-xl bg-gray-900 p-6 text-white shadow-xl"
             >
-              <h2
-                id="phone-verification-title"
-                className="mb-4 text-xl font-semibold"
-              >
-                Verify your phone number
-              </h2>
+              <div className="flex p-3 mt-3 mb-4 justify-center align-center gap-2 rounded-xl bg-sky-400/10 text-sky-300">
+                <Smartphone aria-hidden="true" size={21} />
+                <h2
+                  id="phone-verification-title"
+                  className=""
+                >
+                  Verify your phone number
+                </h2>
+              </div>
+
               <PhoneOtp
                 onVerified={async (idToken) => {
                   await onPhoneVerified(idToken);

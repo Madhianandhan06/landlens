@@ -1,0 +1,55 @@
+.phoneInput {
+  width: 100%;
+  --react-international-phone-height: 3.25rem;
+  --react-international-phone-background-color: rgb(2 6 23 / 0.6);
+  --react-international-phone-text-color: #f8fafc;
+  --react-international-phone-font-size: 0.95rem;
+  --react-international-phone-border-radius: 0.75rem;
+  --react-international-phone-border-color: rgb(71 85 105 / 0.8);
+  --react-international-phone-country-selector-background-color: rgb(2 6 23 / 0.6);
+  --react-international-phone-country-selector-background-color-hover: rgb(30 41 59);
+  --react-international-phone-country-selector-border-color: rgb(71 85 105 / 0.8);
+  --react-international-phone-country-selector-arrow-color: #94a3b8;
+  --react-international-phone-dropdown-item-background-color: #0f172a;
+  --react-international-phone-dropdown-item-text-color: #e2e8f0;
+  --react-international-phone-dropdown-item-dial-code-color: #94a3b8;
+  --react-international-phone-selected-dropdown-item-background-color: #1e293b;
+  --react-international-phone-dropdown-shadow: 0 18px 40px rgb(0 0 0 / 0.4);
+}
+
+.phoneInput :global(.react-international-phone-input-container) {
+  width: 100%;
+}
+
+.phoneInput :global(.react-international-phone-input-container .react-international-phone-input) {
+  width: 100%;
+  min-width: 0;
+  height: 3.25rem;
+  padding: 0 0.875rem;
+  border-left: 0;
+  border-top-right-radius: 0.75rem;
+  border-bottom-right-radius: 0.75rem;
+}
+
+.phoneInput :global(.react-international-phone-input-container .react-international-phone-input:focus) {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgb(56 189 248 / 0.12);
+}
+
+.phoneInput :global(.react-international-phone-country-selector-button) {
+  height: 3.25rem;
+  padding: 0 0.75rem;
+  border-top-left-radius: 0.75rem;
+  border-bottom-left-radius: 0.75rem;
+}
+
+.countryDropdown {
+  z-index: 20;
+  max-height: 17.5rem;
+  border: 1px solid rgb(71 85 105 / 0.8);
+  border-radius: 0.75rem;
+}
+
+.countryDropdownItem {
+  min-height: 2.5rem;
+}
